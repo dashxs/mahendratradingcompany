@@ -326,7 +326,7 @@ const rise=(el,d=0)=>calm||el.animate([{opacity:0,transform:'translateY(18px)'},
 $('filters').onclick=e=>{const k=e.target.dataset.f;if(!k)return;f=k;
  for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.f===f);
  let n=0;for(const p of PRODUCTS){const c=$('c-'+p.id),show=f==='all'||p.cat.includes(f);c.hidden=!show;if(show)rise(c,Math.min(n++,8)*35)}fill()};
-$('grid').onclick=e=>{const id=e.target.dataset.add;if(!id)return;const on=!s.items[id];if(on)s.items[id]={q:1,u:PRODUCTS.find(p=>p.id===id).unit||'dozen'};else delete s.items[id];draw();if(on)toss(e.target)};
+$('grid').onclick=e=>{const id=e.target.dataset.add;if(!id)return;const on=!s.items[id];if(on)s.items[id]={q:1,u:PRODUCTS.find(p=>p.id===id).unit||'dozen'};else delete s.items[id];draw();if(on){toss(e.target);if(navigator.vibrate)navigator.vibrate(18)}};
 $('list').onclick=e=>{const id=e.target.dataset.del;if(id){delete s.items[id];draw()}};
 $('list').oninput=e=>{const d=e.target.dataset;if(d.q)s.items[d.q].q=Math.max(1,parseInt(e.target.value)||1);if(d.u)s.items[d.u].u=e.target.value;save()};
 $('form').oninput=()=>{s.who=$('who').value.trim();s.city=$('city').value.trim();save()};
@@ -336,13 +336,23 @@ draw();fill();
 // marquee: repeat the brand list so it loops without a gap
 {const u=$('mq').innerHTML,copy=u.replace('<ul>','<ul aria-hidden="true">');$('mq').innerHTML=u+copy.repeat(calm?0:5)}
 // fade in on scroll; content is visible even if this never runs
-if('IntersectionObserver' in window&&!calm){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);rise(e.target)}});for(const el of document.querySelectorAll('.card,.box,.calls>a,.visit>div'))if(el.getBoundingClientRect().top>innerHeight)io.observe(el)}
+if('IntersectionObserver' in window&&!calm){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);rise(e.target)}});for(const el of document.querySelectorAll((matchMedia('(pointer:coarse)').matches?'':'.card,')+'.box,.calls>a,.visit>div'))if(el.getBoundingClientRect().top>innerHeight)io.observe(el)}
 // ---- a ball jumps from the card into the order bar, then gold sparks ----
 function toss(from){
  if(calm||!from.animate)return;const a=from.getBoundingClientRect(),W=innerWidth,x0=a.left+a.width/2-17,y0=a.top-10,x1=Math.max(24,(W-Math.min(620,W-24))/2+34),y1=innerHeight-66,top=Math.min(y0,y1)-150,b=document.createElement('i');b.className='flyb';document.body.append(b);
  const K=[];for(let i=0;i<=20;i++){const t=i/20,u=1-t;K.push({transform:`translate(${u*u*x0+2*u*t*((x0+x1)/2)+t*t*x1}px,${u*u*y0+2*u*t*top+t*t*y1}px) rotate(${t*620}deg) scale(${1.15-.45*t})`})}
  b.animate(K,{duration:760,easing:'cubic-bezier(.35,.1,.6,1)'}).onfinish=()=>{b.remove();$('bar').animate([{scale:1},{scale:1.045},{scale:1}],{duration:260});
   for(let i=0;i<16;i++){const p=document.createElement('i'),g=i/16*Math.PI*2,d=38+Math.random()*52;p.className='sp';p.style.cssText=`left:${x1+13}px;top:${y1+12}px;background:${['#D4AF37','#f4dc8a','#fff','#DC2626'][i%4]}`;document.body.append(p);p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(g)*d}px,${Math.sin(g)*d-34}px) scale(.2)`,opacity:0}],{duration:620+Math.random()*250,easing:'ease-out'}).onfinish=()=>p.remove()}}
+}
+// ---- phones: cards swing up in 3D while scrolling, and a tap gives gold sparks ----
+if(!calm&&matchMedia('(pointer:coarse)').matches){
+ let q=0;const grid=$('grid'),swing=()=>{q=0;const top=grid.getBoundingClientRect().top-grid.offsetTop,H=innerHeight;
+  for(const c of grid.children){if(c.hidden)continue;const y=top+c.offsetTop;if(y>H+80||y<-900){if(c.style.transform)c.style.transform='';continue}
+   const t=Math.min(1,Math.max(0,(H-y)/(H*.34))),k=(1-t)*(1-t),side=c.offsetLeft+c.offsetWidth/2<innerWidth/2?1:-1;
+   c.style.transform=k>.002?`perspective(700px) translateY(${k*34}px) rotateX(${-k*34}deg) rotateY(${side*k*16}deg)`:''}},ask=()=>{if(!q)q=requestAnimationFrame(swing)};
+ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);swing();
+ addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;
+  for(let i=0;i<9;i++){const p=document.createElement('i'),g=i/9*Math.PI*2+Math.random()*.4,d=24+Math.random()*30,z=4+Math.random()*4;p.className='sp';p.style.cssText=`left:${e.clientX-z/2}px;top:${e.clientY-z/2}px;width:${z}px;height:${z}px;background:${['#D4AF37','#ffe9a3','#f0980a'][i%3]};box-shadow:0 0 8px #ffd76a`;document.body.append(p);p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(g)*d}px,${Math.sin(g)*d}px) scale(.1)`,opacity:0}],{duration:520,easing:'ease-out'}).onfinish=()=>p.remove()}});
 }
 // ---- flower petals fall around Balaji; a tap on the frame showers more ----
 if(!calm){
